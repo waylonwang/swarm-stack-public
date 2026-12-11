@@ -281,6 +281,29 @@ services:
       <<: [*deploy-common-ref, *placement-default-ref, *restart-default-ref, *update-default-ref]
 
   # ------------------------------------------------------------
+  # Tailscale 跨网中继加速服务
+  # ------------------------------------------------------------
+  headscale-derper:
+    <<: *service-common-ref
+    # image-ref: fredliang/derper:v1.106.4
+    image: registry.${DOMAIN_SWARM}:${EXTERNAL_PORT}/fredliang/derper:v1.106.4
+    command: -hostname headscale.${DOMAIN_SWARM} -a :10000 -http-port -1 -stun-port 3478
+    ports:
+      - target: 3478
+        published: 3478
+        protocol: udp
+        mode: host        # 与 traefik 同理，host 模式接收路由器转发
+    deploy:
+      labels:
+        - traefik.enable=true
+        - traefik.http.routers.derper.rule=Host(`headscale.${DOMAIN_SWARM}`,`headscale.${DOMAIN_EMERGENCY}`) && PathPrefix(`/derp`)
+        - traefik.http.routers.derper.entrypoints=websecure
+        - traefik.http.routers.derper.service=derper
+        - traefik.http.routers.derper.middlewares=normal-chain@file
+        - traefik.http.services.derper.loadbalancer.server.port=10000
+      <<: [*deploy-common-ref, *placement-default-ref, *restart-default-ref, *update-default-ref]
+
+  # ------------------------------------------------------------
   # Headscale Admin
   # ------------------------------------------------------------
   headscale-admin:
@@ -303,6 +326,7 @@ services:
         - traefik.http.routers.headscale-admin.middlewares=auth,normal-chain@file
         - traefik.http.services.headscale-admin.loadbalancer.server.port=80
       <<: [*deploy-common-ref, *placement-default-ref, *restart-default-ref, *update-default-ref]
+
 
   # ------------------------------------------------------------
   # Tailscale Client
