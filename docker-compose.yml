@@ -281,37 +281,6 @@ services:
       <<: [*deploy-common-ref, *placement-default-ref, *restart-default-ref, *update-default-ref]
 
   # ------------------------------------------------------------
-  # Tailscale 跨网中继加速服务
-  # ------------------------------------------------------------
-  headscale-derper:
-    <<: *service-common-ref
-    # image-ref: fredliang/derper:v1.106.4
-    image: registry.${DOMAIN_SWARM}:${EXTERNAL_PORT}/fredliang/derper:v1.106.4
-    environment:
-      <<: *env-common-ref
-      DERP_DOMAIN: headscale.${DOMAIN_SWARM}
-      DERP_CERT_MODE: manual        # 自签证书即可，Traefik 全局 insecureSkipVerify
-      DERP_CERT_DIR: /app/certs
-      DERP_ADDR: :10000             # HTTPS 监听，由 Traefik 反代并跳过证书校验
-      DERP_STUN: "true"
-      DERP_STUN_PORT: "3478"
-      DERP_HTTP_PORT: "-1"          # 关闭 HTTP 端口
-    ports:
-      - target: 3478
-        published: 3478
-        protocol: udp
-        mode: host
-    deploy:
-      labels:
-        - traefik.enable=true
-        - traefik.http.routers.derper.rule=Host(`headscale.${DOMAIN_SWARM}`,`headscale.${DOMAIN_EMERGENCY}`) && PathPrefix(`/derp`)
-        - traefik.http.routers.derper.entrypoints=websecure
-        - traefik.http.routers.derper.service=derper
-        - traefik.http.routers.derper.middlewares=normal-chain@file
-        - traefik.http.services.derper.loadbalancer.server.port=10000
-      <<: [*deploy-common-ref, *placement-default-ref, *restart-default-ref, *update-default-ref]
-
-  # ------------------------------------------------------------
   # Headscale Admin
   # ------------------------------------------------------------
   headscale-admin:
