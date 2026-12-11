@@ -239,6 +239,11 @@ services:
     command: headscale serve
     environment:
       <<: *env-common-ref      
+    ports:
+      - target: 3478
+        published: 3478
+        protocol: udp
+        mode: host
     volumes:
       - nfs_headscale_config:/etc/headscale
       - nfs_headscale_data:/var/lib/headscale
